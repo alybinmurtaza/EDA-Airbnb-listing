@@ -1,14 +1,4 @@
-﻿"""
-Assignment 2 – Data Wrangling Pipeline (Robust Version)
-Run from project root:
-    python assignment2_solution.py
-or
-    python src/assignment2_solution.py
-
-Outputs:
-  - data/processed/Cleaned_Airbnb.csv
-  - (optional) reports/airbnb_profile.html
-"""
+﻿
 
 import os
 import re
@@ -23,9 +13,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
 
-# -----------------------------
-# Config
-# -----------------------------
+
 RAW_PATH = os.path.join("data", "raw", "listings_airbnb.csv")
 OUT_CLEAN = os.path.join("data", "processed", "Cleaned_Airbnb.csv")
 
@@ -40,9 +28,7 @@ RANDOM_STATE = 42
 # Silence only FutureWarnings (we still want real warnings/errors)
 warnings.simplefilter("ignore", FutureWarning)
 
-# -----------------------------
-# Small utilities
-# -----------------------------
+
 def ensure_dirs():
     for p in ["data/raw", "data/processed", "src", "reports"]:
         os.makedirs(p, exist_ok=True)
@@ -134,14 +120,12 @@ def make_ohe():
     except TypeError:
         return OneHotEncoder(handle_unknown="ignore", sparse=False)
 
-# -----------------------------
-# Main
-# -----------------------------
+
 def main():
     ensure_dirs()
     assert os.path.exists(RAW_PATH), f"Input CSV not found at {RAW_PATH}"
 
-    # --- Part A: Audit & initial fixes ---
+    # Part A: Audit & initial fixes
     df = pd.read_csv(RAW_PATH, low_memory=False)
     df = standardize_columns(df)
 
@@ -169,14 +153,14 @@ def main():
         after = len(df)
         print(f"Removed {before - after} exact duplicate rows.")
 
-    # --- Part B: Outliers via IQR capping ---
+    #  Part B: Outliers via IQR capping
     outlier_cols = [c for c in ["price", "service_fee", "reviews_per_month", "review_rate_number"] if c in df.columns]
     df = iqr_cap(df, outlier_cols, whisker=1.5)
 
-    # --- Part C: Feature engineering ---
+    # Part C: Feature engineering
     df = engineer_features(df)
 
-    # --- Part D: Encoding & Scaling (fit only) ---
+    #  Part D: Encoding & Scaling (fit only)
     num_features = [c for c in [
         "price", "service_fee", "minimum_nights", "number_of_reviews", "reviews_per_month",
         "review_rate_number", "calculated_host_listings_count", "availability_365",
@@ -202,7 +186,7 @@ def main():
         remainder="drop"
     )
 
-    # --- Save a human-readable clean CSV (with basic imputation) ---
+    #  Save a human-readable clean CSV (with basic imputation)
     df_out = df.copy()
     for c in df_out.columns:
         if df_out[c].dtype.kind in "biufc":
@@ -226,7 +210,7 @@ def main():
         _ = preprocessor.fit_transform(df[num_features + cat_features])
         print("Preprocessor fitted for modeling readiness (not persisted).")
 
-    # --- Optional: ydata-profiling report ---
+    #  This is bonus: ydata-profiling report
     if GENERATE_PROFILE:
         try:
             from ydata_profiling import ProfileReport
@@ -243,7 +227,7 @@ def main():
             profile.to_file(PROFILE_OUT)
             print(f"Saved profiling report to: {PROFILE_OUT}")
 
-            # Open in default browser if possible (avoids PowerShell 'start' issues)
+
             try:
                 webbrowser.open(f"file://{os.path.abspath(PROFILE_OUT)}")
             except Exception:
